@@ -24,7 +24,7 @@ app.use("/recipes",recipeRouter)
 app.use("/ai", aiRouter);
 
 
-app.listen(process.env.port||5000,async()=>{
+app.listen(5000,async()=>{
     try{
         await connection
     console.log('Connected to DB!');
