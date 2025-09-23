@@ -45,4 +45,35 @@ aiRouter.post("/suggest", async (req, res) => {
   }
 });
 
+aiRouter.post("/meal-plan", async (req, res) => {
+  const { days, preferences } = req.body;
+
+  if (!days) {
+    return res.status(400).json({ error: "days is required" });
+  }
+
+  try {
+    const prompt = `
+      Create a ${days}-day meal plan.
+      Preferences: ${preferences || "none"}.
+      Format each day with:
+      - Breakfast
+      - Lunch
+      - Dinner
+      - Short snack suggestion
+    `;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: 700,
+    });
+
+    res.status(200).json({ mealPlan: response.choices[0].message.content });
+  } catch (error) {
+    console.error("AI error:", error);
+    res.status(500).json({ error: "Failed to generate meal plan" });
+  }
+});
+
 module.exports = { aiRouter };
