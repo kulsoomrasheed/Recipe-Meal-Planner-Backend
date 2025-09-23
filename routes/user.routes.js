@@ -23,15 +23,32 @@ userRouter.post("/register", async (req, res) => {
   }
 
   try {
-    const hash = await bcrypt.hash(pass, 5); // no callback
+    // Manual pre-check
+    const existingUser = await UserModel.findOne({ 
+      $or: [{ email }, { username }] 
+    });
+
+    if (existingUser) {
+      if (existingUser.email === email) {
+        return res.status(400).send({ error: "Email already registered, please use another one" });
+      }
+      if (existingUser.username === username) {
+        return res.status(400).send({ error: "Username already taken, please choose another one" });
+      }
+    }
+
+    const hash = await bcrypt.hash(pass, 5);
     const user = new UserModel({ username, email, pass: hash });
     await user.save();
+
     res.status(201).send({ message: "User registered successfully!" });
   } catch (error) {
-    console.log(error);
-    res.status(500).send({ error: error.message }); // proper error response
+    console.log("Register error:", error);
+    res.status(500).send({ error: error.message });
   }
 });
+
+
 
 userRouter.post("/login", async (req, res) => {
   const { username, pass } = req.body;
@@ -55,39 +72,6 @@ userRouter.post("/login", async (req, res) => {
     }
   } catch (err) {
     res.json({ err: err.message });
-  }
-});
-
-userRouter.get("/", async (req, res) => {
-  try {
-    const users = await UserModel.find();
-    res.status(200).json({ msg: "Success", users });
-  } catch (error) {
-    console.log("Error fetching tasks:", error.message);
-    res.status(500).json({ error: "An error occurred while fetching users" });
-  }
-});
-
-userRouter.patch("/edit/:id", async (req, res) => {
-  let ID = req.params.id;
-  let payload = req.body;
-  let data = await UserModel.findOne({ _id: ID });
-  let userID_post = data.userID;
-  let userID_req = req.body.userID;
-  try {
-    if (userID_post == userID_req) {
-      await UserModel.findByIdAndUpdate(
-        {
-          _id: ID,
-        },
-        payload
-      );
-      res.send(`user with ${ID} is updated`);
-    } else {
-      res.send("Not authorized");
-    }
-  } catch (error) {
-    res.send(error);
   }
 });
 
